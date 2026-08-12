@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% block title %}NovaAI — Enterprise AI Platform{% endblock %}
+
+{% block extra_css %}
+<style>
+  .navbar-nova {
+    background: rgba(14,11,8,0.95); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; padding: 1rem 0;
+  }
+  .hero {
+    min-height: 100vh; display: flex; align-items: center;
+    background: radial-gradient(ellipse at 60% 40%, rgba(192,57,43,0.12) 0%, transparent 55%),
+                radial-gradient(ellipse at 20% 70%, rgba(212,175,55,0.08) 0%, transparent 50%);
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(212,175,55,0.1); border: 1px solid rgba(212,175,55,0.3);
+    color: var(--gold); border-radius: 50px; padding: 6px 16px; font-size: 12.5px; margin-bottom: 1.5rem;
+  }
+  .hero h1 { font-size: 3.2rem; font-weight: 800; line-height: 1.12; color: #fff; letter-spacing: -0.03em; }
+  .hero h1 span { color: var(--gold); }
+  .hero p { color: var(--text-dim); font-size: 1.05rem; max-width: 500px; line-height: 1.8; }
+  .hero-stat span { color: #fff; font-weight: 700; }
+  .hero-stat small { color: var(--text-dim); font-size: 12.5px; margin-left: 4px; }
+
+  /* Chat preview widget */
+  .chat-preview {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 1.4rem;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  }
+  .cp-bar { font-size: 11.5px; color: var(--text-mute); margin-bottom: 1.1rem; display: flex; align-items: center; gap: 6px; }
+  .cp-dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; }
+  .cp-msg { display: flex; gap: 9px; margin-bottom: 1rem; align-items: flex-start; }
+  .cp-av { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+  .cp-av-u { background: linear-gradient(135deg, var(--red), var(--gold-dk)); color: #fff; }
+  .cp-av-ai { background: var(--bg-card); border: 1px solid var(--gold-dk); color: var(--gold); }
+  .cp-bbl { border-radius: 4px 13px 13px 13px; padding: 9px 13px; font-size: 13.5px; line-height: 1.6; }
+  .cp-bbl-u { background: linear-gradient(135deg, var(--red), #a03020); color: #fff; border-radius: 13px 4px 13px 13px; }
+  .cp-bbl-ai { background: #1a1408; border: 1px solid var(--border); color: var(--text); }
+  .cp-typing span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); animation: bounce 1.2s infinite; }
+  .cp-typing span:nth-child(2) { animation-delay: .2s; }
+  .cp-typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0);} 40%{transform:translateY(-7px);} }
+
+  /* Stats bar */
+  .stats-bar { background: #0a0804; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .stat-card { text-align: center; padding: 1.8rem 1rem; }
+  .stat-card h2 { font-size: 2.1rem; font-weight: 800; margin: 0; background: linear-gradient(135deg, var(--gold), var(--red-lt)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat-card p { color: var(--text-dim); margin: 0; font-size: 13.5px; }
+
+  /* Features */
+  .feature-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 1.6rem; height: 100%; transition: all 0.18s;
+  }
+  .feature-card:hover { border-color: var(--gold-dk); transform: translateY(-2px); box-shadow: 0 6px 24px rgba(212,175,55,0.1); }
+  .feat-ico { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 1rem; }
+  .section-title { font-size: 2rem; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+  .section-sub { color: var(--text-dim); font-size: 1rem; }
+
+  /* Footer */
+  footer { background: #080602; border-top: 1px solid var(--border); padding: 2rem 0; }
+</style>
+{% endblock %}
+
+{% block body %}
+
+<!-- Navbar -->
+<nav class="navbar-nova">
+  <div class="container d-flex align-items-center justify-content-between">
+    <a href="/" style="text-decoration:none;" class="navbar-brand"><i class="bi bi-stars me-1"></i>Nova<span>AI</span></a>
+    <div class="d-flex gap-3 align-items-center">
+      <a href="#features" class="nav-link d-none d-md-inline">Features</a>
+      <a href="#about"    class="nav-link d-none d-md-inline">About</a>
+      <a href="/login/"   class="btn btn-outline-nova btn-sm">Login</a>
+      <a href="/register/" class="btn btn-nova btn-sm">Get Started</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <div class="hero-badge"><i class="bi bi-lightning-charge-fill"></i> Powered by DeepSeek &amp; Llama</div>
+        <h1>Your Own <span>Private AI</span><br>Assistant</h1>
+        <p class="mt-3 mb-4">NovaAI is an enterprise-grade AI platform that runs on your server. Upload documents, ask questions — 100% private, zero API costs.</p>
+        <div class="d-flex gap-3 flex-wrap">
+          <a href="/register/" class="btn btn-nova px-4 py-2"><i class="bi bi-rocket-takeoff me-2"></i>Start Free</a>
+          <a href="/chat/"     class="btn btn-outline-nova px-4 py-2"><i class="bi bi-chat-dots me-2"></i>Try Chat</a>
+        </div>
+        <div class="d-flex gap-4 mt-4">
+          <div class="hero-stat"><span>100%</span><small>Private</small></div>
+          <div class="hero-stat"><span>Open</span><small>Source LLM</small></div>
+          <div class="hero-stat"><span>$0</span><small>API Cost</small></div>
+        </div>
+      </div>
+      <div class="col-lg-6 d-flex justify-content-center">
+        <div class="chat-preview w-100" style="max-width:430px;">
+          <div class="cp-bar"><div class="cp-dot"></div> NovaAI Chat</div>
+          <div class="cp-msg">
+            <div class="cp-av cp-av-u"><i class="bi bi-person-fill"></i></div>
+            <div class="cp-bbl cp-bbl-u">What is the refund policy in our SOP?</div>
+          </div>
+          <div class="cp-msg">
+            <div class="cp-av cp-av-ai"><i class="bi bi-stars"></i></div>
+            <div class="cp-bbl cp-bbl-ai">Based on your SOP (Page 4), customers can request a full refund within <strong style="color:var(--gold-lt);">30 days</strong> of purchase. After that, only store credit is issued...</div>
+          </div>
+          <div class="cp-msg">
+            <div class="cp-av cp-av-u"><i class="bi bi-person-fill"></i></div>
+            <div class="cp-bbl cp-bbl-u">Summarize the ISO 9001 checklist</div>
+          </div>
+          <div class="cp-msg">
+            <div class="cp-av cp-av-ai"><i class="bi bi-stars"></i></div>
+            <div class="cp-bbl cp-bbl-ai" style="display:flex;align-items:center;gap:10px;">
+              <div class="cp-typing"><span></span><span></span><span></span></div>
+              <span style="color:var(--text-mute);font-size:12.5px;">NovaAI is thinking…</span>
+            </div>
+          </div>
+          <div style="margin-top:1rem;display:flex;gap:8px;">
+            <input type="text" class="form-control form-control-sm" placeholder="Ask anything…" style="border-radius:9px;" />
+            <button class="btn btn-nova btn-sm px-3"><i class="bi bi-send-fill"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Stats -->
+<section class="stats-bar py-2">
+  <div class="container">
+    <div class="row g-0 text-center">
+      <div class="col-6 col-md-3"><div class="stat-card"><h2>100%</h2><p>Private &amp; Secure</p></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card"><h2>$0</h2><p>No API Costs</p></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card"><h2>10+</h2><p>LLM Models</p></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card"><h2>∞</h2><p>Documents</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features" style="padding:5rem 0;">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="section-title">Everything you need</h2>
+      <p class="section-sub mt-2">Built for enterprise teams who need AI with full control</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="feature-card">
+          <div class="feat-ico" style="background:rgba(212,175,55,0.1);color:var(--gold);"><i class="bi bi-chat-dots-fill"></i></div>
+          <h5 style="color:#fff;">Smart Chat</h5>
+          <p style="color:var(--text-dim);font-size:13.5px;">Chat with AI that remembers your conversation and answers from your own documents.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="feature-card">
+          <div class="feat-ico" style="background:rgba(192,57,43,0.1);color:var(--red-lt);"><i class="bi bi-file-earmark-text-fill"></i></div>
+          <h5 style="color:#fff;">Document Upload</h5>
+          <p style="color:var(--text-dim);font-size:13.5px;">Upload PDF, Word, Excel, and images. AI reads and understands your documents instantly.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="feature-card">
+          <div class="feat-ico" style="background:rgba(212,175,55,0.08);color:var(--gold-lt);"><i class="bi bi-shield-lock-fill"></i></div>
+          <h5 style="color:#fff;">100% Private</h5>
+          <p style="color:var(--text-dim);font-size:13.5px;">Your data never leaves your server. No OpenAI, no subscriptions, no data leaks.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="feature-card">
+          <div class="feat-ico" style="background:rgba(192,57,43,0.08);color:var(--red-lt);"><i class="bi bi-search"></i></div>
+          <h5 style="color:#fff;">RAG Search</h5>
+          <p style="color:var(--text-dim);font-size:13.5px;">AI searches your knowledge base and answers with citations from exact document pages.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="feature-card">
+          <div class="feat-ico" style="background:rgba(212,175,55,0.1);color:var(--gold);"><i class="bi bi-bar-chart-fill"></i></div>
+          <h5 style="color:#fff;">Analytics</h5>
+          <p style="color:var(--text-dim);font-size:13.5px;">Track usage, token consumption, response times, and user activity from the dashboard.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="feature-card">
+          <div class="feat-ico" style="background:rgba(192,57,43,0.1);color:var(--red-lt);"><i class="bi bi-people-fill"></i></div>
+          <h5 style="color:#fff;">Multi-User</h5>
+          <p style="color:var(--text-dim);font-size:13.5px;">Role-based access — Admin, Manager, User, Viewer. Manage your entire team easily.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer id="about">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-md-6">
+        <span style="font-weight:800;font-size:1.2rem;color:#fff;"><i class="bi bi-stars me-1" style="color:var(--gold);"></i>Nova<span style="color:var(--gold);">AI</span></span>
+        <p style="color:var(--text-dim);font-size:12.5px;margin-top:6px;">Enterprise LLM Platform — built with Django + Ollama</p>
+      </div>
+      <div class="col-md-6 text-md-end mt-3 mt-md-0">
+        <a href="/admin/" style="color:var(--text-mute);font-size:13px;text-decoration:none;margin-right:1.2rem;">Admin</a>
+        <span style="color:var(--text-mute);font-size:13px;">© 2026 NovaAI</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+{% endblock %}

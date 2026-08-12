@@ -1,0 +1,347 @@
+{% extends 'base.html' %}
+{% block title %}Documents — NovaAI{% endblock %}
+
+{% block extra_css %}
+<style>
+  .app-layout { display: flex; height: 100vh; overflow: hidden; }
+
+  /* Sidebar */
+  .sidebar { width: 260px; background: #0a0804; border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+  .sidebar-header { padding: 1rem 1.2rem; border-bottom: 1px solid var(--border); }
+  .sidebar-logo { font-size: 1.15rem; font-weight: 800; color: #fff; letter-spacing: -0.01em; }
+  .sidebar-logo span { color: var(--gold); }
+  .sidebar-nav { padding: 0.5rem; flex: 1; }
+  .nav-item-link { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 9px; color: var(--text-mute); font-size: 13px; text-decoration: none; margin-bottom: 2px; transition: all 0.15s; }
+  .nav-item-link:hover { background: rgba(212,175,55,0.06); color: var(--text-dim); }
+  .nav-item-link.active { background: rgba(212,175,55,0.1); color: var(--gold); border: 1px solid rgba(212,175,55,0.15); }
+  .nav-item-link i { width: 16px; text-align: center; }
+  .sidebar-footer { padding: 1rem; border-top: 1px solid var(--border); }
+  .user-info { display: flex; align-items: center; gap: 9px; }
+  .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--red), var(--gold-dk)); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .user-name { font-size: 13px; color: var(--text-dim); font-weight: 500; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Main */
+  .main-area { flex: 1; overflow-y: auto; background: var(--bg); }
+  .page-header { padding: 1.2rem 2rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--bg); position: sticky; top: 0; z-index: 10; }
+  .page-title { font-size: 1.1rem; font-weight: 700; color: #fff; }
+  .page-content { padding: 1.5rem 2rem; }
+
+  /* Upload zone */
+  .upload-zone { border: 2px dashed var(--border); border-radius: 16px; padding: 2.5rem; text-align: center; cursor: pointer; transition: all 0.2s; margin-bottom: 1.5rem; background: var(--bg-card); }
+  .upload-zone:hover, .upload-zone.drag-over { border-color: var(--gold-dk); background: rgba(212,175,55,0.04); }
+  .upload-icon { font-size: 2.5rem; color: var(--gold); margin-bottom: 0.8rem; }
+  .upload-title { color: #fff; font-size: 15px; font-weight: 600; }
+  .upload-sub { color: var(--text-dim); font-size: 13px; margin-top: 4px; }
+  .upload-formats { display: flex; gap: 8px; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
+  .format-badge { background: rgba(212,175,55,0.08); border: 1px solid rgba(212,175,55,0.2); color: var(--gold-dk); border-radius: 6px; padding: 3px 10px; font-size: 12px; }
+
+  /* Stats */
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.2rem; }
+  .stat-label { font-size: 12px; color: var(--text-mute); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-value { font-size: 1.5rem; font-weight: 700; color: #fff; }
+
+  /* Document table */
+  .doc-table-wrap { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .doc-table-header { padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+  .doc-table-title { font-size: 14px; font-weight: 600; color: #fff; }
+  .search-input { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 13px; width: 200px; outline: none; }
+  .search-input:focus { border-color: var(--gold-dk); }
+  .search-input::placeholder { color: var(--text-mute); }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { padding: 10px 16px; font-size: 11px; color: var(--text-mute); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); text-align: left; background: var(--bg); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  tbody tr:hover { background: rgba(212,175,55,0.03); }
+  tbody tr:last-child { border-bottom: none; }
+  td { padding: 12px 16px; font-size: 13px; color: var(--text-dim); vertical-align: middle; }
+  .file-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .icon-pdf { background: rgba(192,57,43,0.15); color: var(--red-lt); }
+  .icon-docx { background: rgba(212,175,55,0.12); color: var(--gold); }
+  .icon-xlsx { background: rgba(52,211,153,0.12); color: #34d399; }
+  .icon-img { background: rgba(212,175,55,0.1); color: var(--gold-lt); }
+  .icon-txt { background: rgba(138,122,96,0.2); color: var(--text-dim); }
+  .status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 50px; font-size: 11px; font-weight: 600; }
+  .status-completed { background: rgba(52,211,153,0.1); color: #34d399; }
+  .status-processing { background: rgba(212,175,55,0.12); color: var(--gold-lt); }
+  .status-pending { background: rgba(138,122,96,0.15); color: var(--text-dim); }
+  .status-failed { background: rgba(192,57,43,0.12); color: var(--red-lt); }
+  .btn-icon { background: transparent; border: 1px solid var(--border); color: var(--text-mute); border-radius: 7px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; transition: all 0.15s; }
+  .btn-icon:hover { border-color: var(--gold-dk); color: var(--gold); }
+  .btn-icon.danger:hover { border-color: var(--red); color: var(--red-lt); }
+  .empty-state { padding: 3rem; text-align: center; color: var(--text-mute); }
+  .empty-state i { font-size: 2.5rem; margin-bottom: 0.8rem; display: block; color: var(--border); }
+
+  /* Upload modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-overlay.show { display: flex; }
+  .modal-box { background: var(--bg-card); border: 1px solid var(--border-lt); border-radius: 18px; padding: 2rem; width: 100%; max-width: 480px; box-shadow: 0 16px 60px rgba(0,0,0,0.6); }
+  .modal-title { font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 1.5rem; }
+  .progress-bar-wrap { background: var(--bg); border-radius: 8px; height: 6px; margin-top: 10px; display: none; overflow: hidden; }
+  .progress-bar-fill { background: linear-gradient(90deg, var(--red), var(--gold)); height: 100%; border-radius: 8px; transition: width 0.3s; }
+
+  @media(max-width:768px) {
+    .sidebar { display: none; }
+    .stat-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><i class="bi bi-stars me-1"></i>Nova<span>AI</span></div>
+    </div>
+    <div class="sidebar-nav">
+      <a href="/chat/"       class="nav-item-link"><i class="bi bi-chat-dots-fill"></i> Chat</a>
+      <a href="/documents/"  class="nav-item-link active"><i class="bi bi-file-earmark-text-fill"></i> Documents</a>
+      <a href="/dashboard/"  class="nav-item-link"><i class="bi bi-bar-chart-fill"></i> Dashboard</a>
+      <a href="/profile/"    class="nav-item-link"><i class="bi bi-person-fill"></i> Profile</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="userInitials">?</div>
+        <div class="user-name" id="userName">Loading…</div>
+        <a href="#" onclick="logout(event)" style="color:var(--text-mute);font-size:16px;margin-left:auto;"><i class="bi bi-box-arrow-right"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main-area">
+    <div class="page-header">
+      <div class="page-title"><i class="bi bi-file-earmark-text-fill me-2" style="color:var(--gold);"></i>Knowledge Base</div>
+      <button class="btn btn-nova btn-sm" onclick="document.getElementById('uploadModal').classList.add('show')">
+        <i class="bi bi-upload me-2"></i>Upload Document
+      </button>
+    </div>
+
+    <div class="page-content">
+      <!-- Stats -->
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-label">Total Documents</div>
+          <div class="stat-value" id="totalDocs" style="color:var(--gold);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Processed</div>
+          <div class="stat-value" id="processedDocs" style="color:#34d399;">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Processing</div>
+          <div class="stat-value" id="processingDocs" style="color:var(--gold-lt);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Storage Used</div>
+          <div class="stat-value" id="storageDocs" style="color:var(--text-dim);">0 MB</div>
+        </div>
+      </div>
+
+      <!-- Upload zone -->
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('uploadModal').classList.add('show')">
+        <div class="upload-icon"><i class="bi bi-cloud-upload-fill"></i></div>
+        <div class="upload-title">Drag & drop files here or click to upload</div>
+        <div class="upload-sub">AI will read and index your documents for Q&amp;A</div>
+        <div class="upload-formats">
+          <span class="format-badge">PDF</span>
+          <span class="format-badge">DOCX</span>
+          <span class="format-badge">DOC</span>
+          <span class="format-badge">XLSX</span>
+          <span class="format-badge">TXT</span>
+          <span class="format-badge">PNG/JPG</span>
+        </div>
+      </div>
+
+      <!-- Documents Table -->
+      <div class="doc-table-wrap">
+        <div class="doc-table-header">
+          <div class="doc-table-title">All Documents</div>
+          <input type="text" class="search-input" placeholder="Search documents…" oninput="filterDocs(this.value)" />
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>File</th><th>Type</th><th>Size</th><th>Pages</th><th>Status</th><th>Uploaded</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="docTableBody">
+            <tr><td colspan="7"><div class="empty-state"><i class="bi bi-file-earmark-x"></i>No documents yet. Upload your first document above.</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal-overlay" id="uploadModal">
+  <div class="modal-box">
+    <div class="modal-title"><i class="bi bi-upload me-2" style="color:var(--gold);"></i>Upload Document</div>
+    <form id="uploadForm">
+      <div class="mb-3">
+        <label class="form-label">Select File</label>
+        <input type="file" id="fileInput" class="form-control" accept=".pdf,.doc,.docx,.xlsx,.xls,.txt,.png,.jpg,.jpeg" required />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Title <span style="color:var(--text-mute);">(optional)</span></label>
+        <input type="text" id="docTitle" class="form-control" placeholder="Document title" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Category <span style="color:var(--text-mute);">(optional)</span></label>
+        <select id="docCategory" class="form-control form-select">
+          <option value="">Select category</option>
+          <option value="sop">SOP</option>
+          <option value="policy">Policy</option>
+          <option value="manual">User Manual</option>
+          <option value="iso">ISO Document</option>
+          <option value="report">Report</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="progress-bar-wrap" id="progressWrap">
+        <div class="progress-bar-fill" id="progressBar" style="width:0%;"></div>
+      </div>
+      <div class="d-flex gap-3 mt-4">
+        <button type="submit" class="btn btn-nova" id="uploadBtn"><i class="bi bi-upload me-2"></i>Upload &amp; Process</button>
+        <button type="button" class="btn btn-outline-nova" onclick="document.getElementById('uploadModal').classList.remove('show')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const token = localStorage.getItem('access_token');
+if (!token) window.location.href = '/login/';
+const user = JSON.parse(localStorage.getItem('user') || '{}');
+if (user.first_name) {
+  document.getElementById('userName').textContent = user.first_name + ' ' + (user.last_name || '');
+  document.getElementById('userInitials').textContent = (user.first_name[0] + (user.last_name?.[0] || '')).toUpperCase();
+}
+
+let allDocs = [];
+
+async function loadDocuments() {
+  try {
+    const res = await fetch('/api/documents/', { headers: { 'Authorization': 'Bearer ' + token } });
+    if (!res.ok) return;
+    const data = await res.json();
+    allDocs = data.results || data;
+    renderDocs(allDocs);
+    updateStats(allDocs);
+  } catch(e) {}
+}
+
+function updateStats(docs) {
+  document.getElementById('totalDocs').textContent = docs.length;
+  document.getElementById('processedDocs').textContent = docs.filter(d => d.status === 'completed').length;
+  document.getElementById('processingDocs').textContent = docs.filter(d => d.status === 'processing' || d.status === 'pending').length;
+  const mb = docs.reduce((s, d) => s + (d.file_size_mb || 0), 0);
+  document.getElementById('storageDocs').textContent = mb.toFixed(1) + ' MB';
+}
+
+function fileIcon(type) {
+  const icons = {
+    pdf:  ['icon-pdf',  'bi-file-pdf-fill'],
+    docx: ['icon-docx', 'bi-file-word-fill'],
+    doc:  ['icon-docx', 'bi-file-word-fill'],
+    xlsx: ['icon-xlsx', 'bi-file-excel-fill'],
+    xls:  ['icon-xlsx', 'bi-file-excel-fill'],
+    png:  ['icon-img',  'bi-file-image-fill'],
+    jpg:  ['icon-img',  'bi-file-image-fill'],
+    jpeg: ['icon-img',  'bi-file-image-fill'],
+    txt:  ['icon-txt',  'bi-file-text-fill'],
+  };
+  const [cls, ico] = icons[type] || ['icon-txt', 'bi-file-fill'];
+  return `<div class="file-icon ${cls}"><i class="bi ${ico}"></i></div>`;
+}
+
+function statusBadge(status) {
+  const map = {
+    completed:  ['status-completed',  'check-circle-fill', 'Completed'],
+    processing: ['status-processing', 'arrow-repeat',      'Processing'],
+    pending:    ['status-pending',    'clock-fill',        'Pending'],
+    failed:     ['status-failed',     'x-circle-fill',     'Failed'],
+  };
+  const [cls, ico, label] = map[status] || ['status-pending', 'clock-fill', status];
+  return `<span class="status-badge ${cls}"><i class="bi bi-${ico}"></i>${label}</span>`;
+}
+
+function renderDocs(docs) {
+  const tbody = document.getElementById('docTableBody');
+  if (!docs.length) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><i class="bi bi-file-earmark-x"></i>No documents yet. Upload your first document above.</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = docs.map(d => `
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px;">${fileIcon(d.file_type)}<span style="color:var(--text);">${d.title}</span></div></td>
+      <td><span class="format-badge">${(d.file_type||'').toUpperCase()}</span></td>
+      <td>${(d.file_size_mb||0).toFixed(2)} MB</td>
+      <td>${d.page_count || '—'}</td>
+      <td>${statusBadge(d.status)}</td>
+      <td>${new Date(d.created_at).toLocaleDateString()}</td>
+      <td>
+        <button class="btn-icon" title="Reprocess" onclick="reprocess('${d.id}')"><i class="bi bi-arrow-repeat"></i></button>
+        <button class="btn-icon danger ms-1" title="Delete" onclick="deleteDoc('${d.id}')"><i class="bi bi-trash"></i></button>
+      </td>
+    </tr>`).join('');
+}
+
+function filterDocs(q) {
+  renderDocs(allDocs.filter(d => d.title.toLowerCase().includes(q.toLowerCase())));
+}
+
+async function reprocess(id) {
+  await fetch(`/api/documents/${id}/reprocess/`, { method: 'POST', headers: { 'Authorization': 'Bearer ' + token } });
+  loadDocuments();
+}
+
+async function deleteDoc(id) {
+  if (!confirm('Delete this document and all its indexed data?')) return;
+  await fetch(`/api/documents/${id}/`, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+  loadDocuments();
+}
+
+document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const file = document.getElementById('fileInput').files[0];
+  if (!file) return;
+  const btn = document.getElementById('uploadBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Uploading…';
+  document.getElementById('progressWrap').style.display = 'block';
+  document.getElementById('progressBar').style.width = '30%';
+  const form = new FormData();
+  form.append('file', file);
+  form.append('title', document.getElementById('docTitle').value || file.name);
+  form.append('category', document.getElementById('docCategory').value);
+  try {
+    const res = await fetch('/api/documents/', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, body: form });
+    document.getElementById('progressBar').style.width = '100%';
+    if (res.ok) {
+      setTimeout(() => {
+        document.getElementById('uploadModal').classList.remove('show');
+        document.getElementById('progressWrap').style.display = 'none';
+        document.getElementById('progressBar').style.width = '0';
+        document.getElementById('uploadForm').reset();
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-upload me-2"></i>Upload & Process';
+        loadDocuments();
+      }, 500);
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-upload me-2"></i>Upload & Process';
+    }
+  } catch(e) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-upload me-2"></i>Upload & Process';
+  }
+});
+
+function logout(e) { e.preventDefault(); localStorage.clear(); window.location.href = '/login/'; }
+
+loadDocuments();
+setInterval(loadDocuments, 10000);
+</script>
+{% endblock %}

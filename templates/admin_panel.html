@@ -1,0 +1,485 @@
+{% extends 'base.html' %}
+{% block title %}Admin Panel — NovaAI{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { overflow: hidden; }
+  .app-layout { display: flex; height: 100vh; }
+
+  /* Sidebar */
+  .sidebar { width: 256px; min-width: 256px; background: #0a0804; border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+  .sidebar-top { padding: 14px 12px 8px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo { font-size: 1.1rem; font-weight: 800; color: #fff; letter-spacing: -0.01em; }
+  .sidebar-logo span { color: var(--gold); }
+  .sidebar-nav { padding: 8px; }
+  .snav-link { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 9px; color: var(--text-mute); font-size: 13px; text-decoration: none; margin-bottom: 1px; transition: all 0.15s; }
+  .snav-link:hover { background: rgba(212,175,55,0.06); color: var(--text-dim); }
+  .snav-link.active { background: rgba(212,175,55,0.1); color: var(--gold); border: 1px solid rgba(212,175,55,0.15); }
+  .snav-link i { font-size: 13px; width: 16px; text-align: center; }
+  .admin-link { color: var(--gold-dk) !important; }
+  .admin-link.active { background: rgba(212,175,55,0.12) !important; color: var(--gold) !important; }
+  .sidebar-footer { margin-top: auto; padding: 10px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .ua { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--red), var(--gold-dk)); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .un { font-size: 12.5px; color: var(--text-dim); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-out { background: none; border: none; color: var(--text-mute); cursor: pointer; font-size: 14px; padding: 5px; border-radius: 5px; transition: color 0.15s; }
+  .btn-out:hover { color: var(--text-dim); }
+
+  /* Main */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { height: 54px; min-height: 54px; padding: 0 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; flex-shrink: 0; background: var(--bg); }
+  .topbar-title { font-size: 15px; font-weight: 700; color: #fff; flex: 1; }
+  .topbar-title span { color: var(--gold); }
+  .badge-admin { background: rgba(212,175,55,0.12); color: var(--gold); border: 1px solid rgba(212,175,55,0.25); padding: 3px 12px; border-radius: 50px; font-size: 11px; font-weight: 700; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 2px; padding: 0 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; background: var(--bg); }
+  .tab { padding: 12px 14px; font-size: 13px; color: var(--text-mute); cursor: pointer; border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 7px; white-space: nowrap; transition: color 0.15s; }
+  .tab:hover { color: var(--text-dim); }
+  .tab.active { color: var(--gold); border-bottom-color: var(--gold-dk); }
+  .tab i { font-size: 13px; }
+
+  /* Content */
+  .content { flex: 1; overflow-y: auto; padding: 20px; background: var(--bg); }
+  .content::-webkit-scrollbar { width: 5px; }
+  .content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Stat cards */
+  .stat-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; position: relative; overflow: hidden; }
+  .stat-card::after { content:''; position:absolute; top:0;left:0;right:0;height:3px; }
+  .sc-gold::after  { background: linear-gradient(90deg, var(--gold-dk), var(--gold-lt)); }
+  .sc-red::after   { background: linear-gradient(90deg, var(--red), var(--red-lt)); }
+  .sc-warm::after  { background: linear-gradient(90deg, var(--gold-dk), var(--red)); }
+  .sc-muted::after { background: var(--border-lt); }
+  .stat-ico { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 16px; margin-bottom: 10px; }
+  .ico-gold  { background:rgba(212,175,55,0.12); color:var(--gold); }
+  .ico-red   { background:rgba(192,57,43,0.12);  color:var(--red-lt); }
+  .ico-warm  { background:rgba(212,175,55,0.08); color:var(--gold-lt); }
+  .ico-muted { background:rgba(138,122,96,0.15); color:var(--text-dim); }
+  .stat-lbl { font-size: 11px; color: var(--text-mute); text-transform: uppercase; letter-spacing: .06em; }
+  .stat-val { font-size: 1.7rem; font-weight: 700; color: #fff; line-height: 1; margin: 4px 0; }
+  .stat-sub { font-size: 11px; color: var(--text-mute); }
+
+  /* Tables */
+  .section-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+  .section-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .section-head-title { font-size: 13px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .section-head-title i { color: var(--gold); }
+  .search-input { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; color: var(--text); font-size: 12.5px; width: 200px; outline: none; }
+  .search-input:focus { border-color: var(--gold-dk); }
+  .search-input::placeholder { color: var(--text-mute); }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 14px; font-size: 11px; color: var(--text-mute); text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--border); text-align: left; font-weight: 600; background: var(--bg); }
+  td { padding: 11px 14px; font-size: 13px; color: var(--text-dim); border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(212,175,55,0.02); }
+
+  /* Badges */
+  .role-badge { display: inline-block; padding: 2px 9px; border-radius: 50px; font-size: 11px; font-weight: 700; }
+  .rb-admin   { background:rgba(212,175,55,0.12); color:var(--gold); }
+  .rb-manager { background:rgba(212,175,55,0.07); color:var(--gold-dk); }
+  .rb-user    { background:rgba(138,122,96,0.15); color:var(--text-dim); }
+  .rb-viewer  { background:rgba(61,48,32,0.5); color:var(--text-mute); }
+  .status-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; }
+  .dot-on  { background:#34d399; }
+  .dot-off { background:var(--text-mute); }
+  .action-btn { background:transparent; border:1px solid var(--border); border-radius:6px; padding:4px 9px; font-size:11.5px; color:var(--text-mute); cursor:pointer; margin-right:4px; transition: all 0.15s; }
+  .action-btn:hover { border-color:var(--gold-dk); color:var(--gold); }
+  .action-btn.danger:hover { border-color:var(--red); color:var(--red-lt); }
+
+  /* Model config */
+  .cfg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cfg-item { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .cfg-label { font-size: 11px; color: var(--text-mute); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .cfg-val { font-size: 14px; color: #fff; font-weight: 600; font-family: monospace; }
+  .cfg-val.green { color: #34d399; }
+  .cfg-val.gold  { color: var(--gold); }
+
+  /* Audit log */
+  .log-item { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+  .log-item:last-child { border-bottom: none; }
+  .log-method { padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; font-family: monospace; flex-shrink: 0; }
+  .m-get  { background:rgba(52,211,153,0.1);  color:#34d399; }
+  .m-post { background:rgba(212,175,55,0.1);  color:var(--gold); }
+  .m-del  { background:rgba(192,57,43,0.1);   color:var(--red-lt); }
+  .log-path { flex: 1; color: var(--text-mute); font-family: monospace; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log-user { color: var(--text-mute); font-size: 11.5px; flex-shrink: 0; }
+  .log-time { color: var(--text-mute); font-size: 11px; flex-shrink: 0; }
+  .log-status { padding: 2px 7px; border-radius: 4px; font-size: 11px; flex-shrink: 0; }
+  .s-ok  { background:rgba(52,211,153,0.08); color:#34d399; }
+  .s-err { background:rgba(192,57,43,0.08);  color:var(--red-lt); }
+
+  /* Role modal */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; z-index:999; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--bg-card); border:1px solid var(--border-lt); border-radius:16px; padding:24px; width:380px; box-shadow: 0 16px 60px rgba(0,0,0,0.6); }
+  .modal h3 { font-size:15px; font-weight:700; color:#fff; margin:0 0 16px; }
+  .modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
+
+  .empty  { text-align:center; padding: 2rem; color: var(--text-mute); font-size: 13px; }
+  .loading { text-align:center; padding: 1.5rem; color: var(--text-mute); font-size: 12px; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-logo"><i class="bi bi-stars me-1"></i>Nova<span>AI</span></div>
+    </div>
+    <div class="sidebar-nav">
+      <a href="/chat/"        class="snav-link"><i class="bi bi-chat-dots-fill"></i> Chat</a>
+      <a href="/documents/"   class="snav-link"><i class="bi bi-file-earmark-text-fill"></i> Documents</a>
+      <a href="/dashboard/"   class="snav-link"><i class="bi bi-bar-chart-fill"></i> Dashboard</a>
+      <a href="/profile/"     class="snav-link"><i class="bi bi-person-fill"></i> Profile</a>
+      <a href="/admin-panel/" class="snav-link admin-link active"><i class="bi bi-shield-fill-check"></i> Admin Panel</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="ua" id="uInitials">?</div>
+      <div class="un" id="uName">Loading…</div>
+      <button class="btn-out" onclick="logout()"><i class="bi bi-box-arrow-right"></i></button>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title"><i class="bi bi-shield-fill-check me-2" style="color:var(--gold);"></i>Admin <span>Panel</span></div>
+      <span class="badge-admin"><i class="bi bi-patch-check-fill me-1"></i>Super Admin</span>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('overview',this)"><i class="bi bi-grid-fill"></i> Overview</div>
+      <div class="tab" onclick="switchTab('users',this)"><i class="bi bi-people-fill"></i> Users</div>
+      <div class="tab" onclick="switchTab('chats',this)"><i class="bi bi-chat-dots-fill"></i> Chats</div>
+      <div class="tab" onclick="switchTab('docs',this)"><i class="bi bi-file-earmark-text-fill"></i> Documents</div>
+      <div class="tab" onclick="switchTab('model',this)"><i class="bi bi-cpu-fill"></i> AI Model</div>
+      <div class="tab" onclick="switchTab('logs',this)"><i class="bi bi-journal-text"></i> Audit Logs</div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- OVERVIEW -->
+      <div class="tab-pane active" id="tab-overview">
+        <div class="stat-row">
+          <div class="stat-card sc-gold">
+            <div class="stat-ico ico-gold"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-lbl">Total Users</div>
+            <div class="stat-val" id="ov-users">—</div>
+            <div class="stat-sub" id="ov-active-users">Active: —</div>
+          </div>
+          <div class="stat-card sc-red">
+            <div class="stat-ico ico-red"><i class="bi bi-chat-dots-fill"></i></div>
+            <div class="stat-lbl">Total Chats</div>
+            <div class="stat-val" id="ov-chats">—</div>
+            <div class="stat-sub" id="ov-week-chats">This week: —</div>
+          </div>
+          <div class="stat-card sc-warm">
+            <div class="stat-ico ico-warm"><i class="bi bi-lightning-fill"></i></div>
+            <div class="stat-lbl">Total Messages</div>
+            <div class="stat-val" id="ov-msgs">—</div>
+            <div class="stat-sub" id="ov-week-msgs">This week: —</div>
+          </div>
+          <div class="stat-card sc-muted">
+            <div class="stat-ico ico-muted"><i class="bi bi-file-earmark-text-fill"></i></div>
+            <div class="stat-lbl">Documents</div>
+            <div class="stat-val" id="ov-docs">—</div>
+            <div class="stat-sub" id="ov-docs-sub">Completed: —</div>
+          </div>
+        </div>
+        <div class="section-card">
+          <div class="section-head">
+            <div class="section-head-title"><i class="bi bi-people-fill"></i> Recent Users</div>
+          </div>
+          <table>
+            <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Joined</th></tr></thead>
+            <tbody id="recent-users-table"><tr><td colspan="4" class="loading">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- USERS -->
+      <div class="tab-pane" id="tab-users">
+        <div class="section-card">
+          <div class="section-head">
+            <div class="section-head-title"><i class="bi bi-people-fill"></i> All Users</div>
+            <input class="search-input" id="userSearch" placeholder="Search by name or email…" oninput="filterUsers(this.value)">
+          </div>
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last Active</th><th>Actions</th></tr></thead>
+            <tbody id="users-table"><tr><td colspan="6" class="loading">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CHATS -->
+      <div class="tab-pane" id="tab-chats">
+        <div class="section-card">
+          <div class="section-head">
+            <div class="section-head-title"><i class="bi bi-chat-dots-fill"></i> All Chat Sessions</div>
+          </div>
+          <table>
+            <thead><tr><th>Title</th><th>User</th><th>Messages</th><th>Model</th><th>Created</th></tr></thead>
+            <tbody id="chats-table"><tr><td colspan="5" class="loading">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- DOCS -->
+      <div class="tab-pane" id="tab-docs">
+        <div class="section-card">
+          <div class="section-head">
+            <div class="section-head-title"><i class="bi bi-file-earmark-text-fill"></i> All Documents</div>
+          </div>
+          <table>
+            <thead><tr><th>Title</th><th>Uploaded By</th><th>Type</th><th>Size</th><th>Status</th><th>Uploaded</th></tr></thead>
+            <tbody id="docs-table"><tr><td colspan="6" class="loading">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- AI MODEL -->
+      <div class="tab-pane" id="tab-model">
+        <div class="section-card" style="margin-bottom:16px;">
+          <div class="section-head">
+            <div class="section-head-title"><i class="bi bi-cpu-fill"></i> Current AI Configuration</div>
+          </div>
+          <div style="padding:16px;">
+            <div class="cfg-grid">
+              <div class="cfg-item"><div class="cfg-label">LLM Model</div><div class="cfg-val gold" id="cfg-model">Loading…</div></div>
+              <div class="cfg-item"><div class="cfg-label">Ollama URL</div><div class="cfg-val" id="cfg-ollama">Loading…</div></div>
+              <div class="cfg-item"><div class="cfg-label">Embedding Model</div><div class="cfg-val" id="cfg-embed">Loading…</div></div>
+              <div class="cfg-item"><div class="cfg-label">Temperature</div><div class="cfg-val gold" id="cfg-temp">Loading…</div></div>
+              <div class="cfg-item"><div class="cfg-label">Max Tokens</div><div class="cfg-val" id="cfg-tokens">Loading…</div></div>
+              <div class="cfg-item">
+                <div class="cfg-label">Ollama Status</div>
+                <div class="cfg-val" id="cfg-status"><span class="status-dot dot-off"></span>Checking…</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUDIT LOGS -->
+      <div class="tab-pane" id="tab-logs">
+        <div class="section-card">
+          <div class="section-head">
+            <div class="section-head-title"><i class="bi bi-journal-text"></i> Recent Audit Logs</div>
+          </div>
+          <div id="logs-list"><div class="loading">Loading…</div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Role Change Modal -->
+<div class="modal-overlay" id="roleModal">
+  <div class="modal">
+    <h3><i class="bi bi-person-gear me-2" style="color:var(--gold);"></i>Change User Role</h3>
+    <input type="hidden" id="roleUserId">
+    <label class="form-label">Select Role</label>
+    <select id="roleSelect" class="form-control form-select">
+      <option value="user">User</option>
+      <option value="manager">Manager</option>
+      <option value="admin">Admin</option>
+      <option value="viewer">Viewer</option>
+    </select>
+    <div class="modal-actions">
+      <button class="btn btn-outline-nova btn-sm" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-nova btn-sm" onclick="saveRole()">Save Role</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOKEN = localStorage.getItem('access_token');
+if (!TOKEN) location.href = '/login/';
+const user = JSON.parse(localStorage.getItem('user') || '{}');
+if (user.role !== 'admin') location.href = '/chat/';
+
+document.getElementById('uInitials').textContent = ((user.first_name?.[0]||'')+(user.last_name?.[0]||'')).toUpperCase()||'?';
+document.getElementById('uName').textContent = [user.first_name,user.last_name].filter(Boolean).join(' ')||user.email||'Admin';
+
+async function api(path, opts={}) {
+  const r = await fetch(path, { headers:{'Content-Type':'application/json','Authorization':'Bearer '+TOKEN,...(opts.headers||{})}, ...opts });
+  if (r.status===401) { logout(); return null; }
+  return r;
+}
+
+let allUsers = [];
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='overview') loadOverview();
+  else if(name==='users') loadUsers();
+  else if(name==='chats') loadChats();
+  else if(name==='docs') loadDocs();
+  else if(name==='model') loadModel();
+  else if(name==='logs') loadLogs();
+}
+
+async function loadOverview() {
+  const r = await api('/api/analytics/dashboard/');
+  if (!r?.ok) return;
+  const d = await r.json();
+  document.getElementById('ov-users').textContent = d.users?.total ?? '—';
+  document.getElementById('ov-active-users').textContent = 'Active: ' + (d.users?.active ?? '—');
+  document.getElementById('ov-chats').textContent = d.chats?.total ?? '—';
+  document.getElementById('ov-week-chats').textContent = 'This week: ' + (d.chats?.this_week ?? '—');
+  document.getElementById('ov-msgs').textContent = d.messages?.total ?? '—';
+  document.getElementById('ov-week-msgs').textContent = 'This week: ' + (d.messages?.this_week ?? '—');
+  document.getElementById('ov-docs').textContent = d.documents?.total ?? '—';
+  document.getElementById('ov-docs-sub').textContent = 'Completed: ' + (d.documents?.completed ?? '—');
+  const ur = await api('/api/users/?ordering=-created_at');
+  if (!ur?.ok) return;
+  const ud = await ur.json();
+  const users = (ud.results||ud).slice(0,5);
+  document.getElementById('recent-users-table').innerHTML = users.length
+    ? users.map(u=>`<tr>
+        <td><strong style="color:var(--text);">${esc(u.first_name)} ${esc(u.last_name)}</strong><br><span style="color:var(--text-mute);font-size:11px;">${esc(u.email)}</span></td>
+        <td>${roleBadge(u.role)}</td>
+        <td><span class="status-dot ${u.is_active?'dot-on':'dot-off'}"></span>${u.is_active?'Active':'Inactive'}</td>
+        <td style="color:var(--text-mute);font-size:12px;">${fmtDate(u.created_at)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="4" class="empty">No users found</td></tr>';
+}
+
+async function loadUsers() {
+  const r = await api('/api/users/');
+  if (!r?.ok) { document.getElementById('users-table').innerHTML = '<tr><td colspan="6" class="empty">Failed to load</td></tr>'; return; }
+  const d = await r.json();
+  allUsers = d.results || d;
+  renderUsers(allUsers);
+}
+function renderUsers(list) {
+  document.getElementById('users-table').innerHTML = list.length
+    ? list.map(u=>`<tr>
+        <td><strong style="color:var(--text);">${esc(u.first_name)} ${esc(u.last_name)}</strong></td>
+        <td style="color:var(--text-mute);font-size:12px;">${esc(u.email)}</td>
+        <td>${roleBadge(u.role)}</td>
+        <td><span class="status-dot ${u.is_active?'dot-on':'dot-off'}"></span>${u.is_active?'Active':'Inactive'}</td>
+        <td style="color:var(--text-mute);font-size:12px;">${u.last_active?fmtDate(u.last_active):'Never'}</td>
+        <td>
+          <button class="action-btn" onclick="openRoleModal('${u.id}','${u.role}')"><i class="bi bi-person-gear"></i> Role</button>
+          <button class="action-btn ${u.is_active?'danger':''}" onclick="toggleUser('${u.id}',${u.is_active})">${u.is_active?'Deactivate':'Activate'}</button>
+        </td>
+      </tr>`).join('')
+    : '<tr><td colspan="6" class="empty">No users found</td></tr>';
+}
+function filterUsers(q) {
+  const f = q.toLowerCase();
+  renderUsers(allUsers.filter(u=>(u.email+u.first_name+u.last_name).toLowerCase().includes(f)));
+}
+async function toggleUser(id, active) {
+  const path = active ? 'deactivate' : 'activate';
+  const r = await api(`/api/users/${id}/${path}/`,{method:'POST'});
+  if(r?.ok) loadUsers();
+}
+
+function openRoleModal(id, role) {
+  document.getElementById('roleUserId').value = id;
+  document.getElementById('roleSelect').value = role;
+  document.getElementById('roleModal').classList.add('open');
+}
+function closeModal() { document.getElementById('roleModal').classList.remove('open'); }
+async function saveRole() {
+  const id = document.getElementById('roleUserId').value;
+  const role = document.getElementById('roleSelect').value;
+  const r = await api(`/api/users/${id}/change_role/`,{method:'POST',body:JSON.stringify({role})});
+  if(r?.ok){ closeModal(); loadUsers(); }
+}
+
+async function loadChats() {
+  const r = await api('/api/chat/sessions/?ordering=-created_at');
+  if (!r?.ok) return;
+  const d = await r.json();
+  const list = d.results || d;
+  document.getElementById('chats-table').innerHTML = list.length
+    ? list.map(s=>`<tr>
+        <td style="color:var(--text);">${esc(s.title)}</td>
+        <td style="color:var(--text-mute);font-size:12px;">${esc(s.user_email||'—')}</td>
+        <td style="text-align:center;">${s.message_count}</td>
+        <td><code style="font-size:11px;color:var(--gold-dk);">${esc(s.model_used)}</code></td>
+        <td style="color:var(--text-mute);font-size:12px;">${fmtDate(s.created_at)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" class="empty">No chats found</td></tr>';
+}
+
+async function loadDocs() {
+  const r = await api('/api/documents/');
+  if (!r?.ok) return;
+  const d = await r.json();
+  const list = d.results || d;
+  const statusMap = {
+    completed: `<span style="color:#34d399;">✓ Completed</span>`,
+    processing: `<span style="color:var(--gold-lt);">⟳ Processing</span>`,
+    pending: `<span style="color:var(--text-mute);">⏳ Pending</span>`,
+    failed: `<span style="color:var(--red-lt);">✗ Failed</span>`,
+  };
+  document.getElementById('docs-table').innerHTML = list.length
+    ? list.map(d=>`<tr>
+        <td style="color:var(--text);">${esc(d.title)}</td>
+        <td style="color:var(--text-mute);font-size:12px;">${esc(d.uploaded_by_email||'—')}</td>
+        <td><code style="font-size:11px;color:var(--gold-dk);">${(d.file_type||'').toUpperCase()}</code></td>
+        <td>${d.file_size_mb?d.file_size_mb.toFixed(2)+' MB':'—'}</td>
+        <td>${statusMap[d.status]||d.status}</td>
+        <td style="color:var(--text-mute);font-size:12px;">${fmtDate(d.created_at)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="6" class="empty">No documents found</td></tr>';
+}
+
+async function loadModel() {
+  const r = await api('/api/admin-panel/model/');
+  if (!r?.ok) return;
+  const d = await r.json();
+  document.getElementById('cfg-model').textContent = d.current_model || '—';
+  document.getElementById('cfg-ollama').textContent = d.ollama_url || '—';
+  document.getElementById('cfg-embed').textContent = d.embedding_model || '—';
+  document.getElementById('cfg-temp').textContent = d.temperature ?? '—';
+  document.getElementById('cfg-tokens').textContent = d.max_tokens ?? '—';
+  try {
+    const pr = await fetch((d.ollama_url||'http://localhost:11434')+'/api/tags');
+    document.getElementById('cfg-status').innerHTML = pr.ok
+      ? '<span class="status-dot dot-on"></span>Online'
+      : '<span class="status-dot dot-off"></span>Offline';
+  } catch { document.getElementById('cfg-status').innerHTML = '<span class="status-dot dot-off"></span>Offline'; }
+}
+
+async function loadLogs() {
+  const r = await api('/api/analytics/audit-logs/');
+  if (!r?.ok) { document.getElementById('logs-list').innerHTML = '<div class="empty">No logs available</div>'; return; }
+  const logs = await r.json();
+  document.getElementById('logs-list').innerHTML = logs.length
+    ? logs.map(l=>{
+        const m = l.action?.split(' ')[0]||'GET';
+        const mCls = m==='GET'?'m-get':m==='POST'?'m-post':'m-del';
+        const sCls = (l.status_code>=200&&l.status_code<300)?'s-ok':'s-err';
+        return `<div class="log-item">
+          <span class="log-method ${mCls}">${m}</span>
+          <span class="log-path">${esc(l.action)}</span>
+          <span class="log-user">${esc(l.user)}</span>
+          <span class="log-status ${sCls}">${l.status_code||'—'}</span>
+          <span class="log-time">${fmtDate(l.created_at)}</span>
+        </div>`;
+      }).join('')
+    : '<div class="empty">No audit logs yet</div>';
+}
+
+function roleBadge(r){ const m={'admin':'rb-admin','manager':'rb-manager','user':'rb-user','viewer':'rb-viewer'}; return `<span class="role-badge ${m[r]||'rb-viewer'}">${r}</span>`; }
+function fmtDate(d){ if(!d)return'—'; return new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function logout(){ localStorage.clear(); location.href='/login/'; }
+
+loadOverview();
+</script>
+{% endblock %}

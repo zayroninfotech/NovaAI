@@ -1,0 +1,24 @@
+# Install AFTER requirements-core.txt
+# For 10 GB RAM setup with Ollama — lightweight, no GPU needed
+
+# LangChain
+langchain==0.3.7
+langchain-community==0.3.7
+langchain-core==0.3.15
+langchain-chroma==0.1.4
+
+# Vector Database
+chromadb==0.5.20
+
+# Document Processing
+PyMuPDF==1.24.14
+pytesseract==0.3.13
+python-docx==1.1.2
+openpyxl==3.1.5
+pandas==2.2.3
+
+# ─────────────────────────────────────────────
+# NOT needed when using Ollama:
+# transformers, torch, sentence-transformers,
+# huggingface-hub, bitsandbytes, faiss-cpu
+# ─────────────────────────────────────────────

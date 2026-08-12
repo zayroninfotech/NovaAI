@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — NovaAI{% endblock %}
+
+{% block extra_css %}
+<style>
+  .app-layout { display: flex; height: 100vh; overflow: hidden; }
+
+  /* Sidebar */
+  .sidebar { width: 260px; background: #0a0804; border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+  .sidebar-header { padding: 1rem 1.2rem; border-bottom: 1px solid var(--border); }
+  .sidebar-logo { font-size: 1.15rem; font-weight: 800; color: #fff; letter-spacing: -0.01em; }
+  .sidebar-logo span { color: var(--gold); }
+  .sidebar-nav { padding: 0.5rem; flex: 1; }
+  .nav-item-link { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 9px; color: var(--text-mute); font-size: 13px; text-decoration: none; margin-bottom: 2px; transition: all 0.15s; }
+  .nav-item-link:hover { background: rgba(212,175,55,0.06); color: var(--text-dim); }
+  .nav-item-link.active { background: rgba(212,175,55,0.1); color: var(--gold); border: 1px solid rgba(212,175,55,0.15); }
+  .nav-item-link i { width: 16px; text-align: center; }
+  .sidebar-footer { padding: 1rem; border-top: 1px solid var(--border); }
+  .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--red), var(--gold-dk)); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .user-name { font-size: 13px; color: var(--text-dim); font-weight: 500; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Main */
+  .main-area { flex: 1; overflow-y: auto; background: var(--bg); }
+  .page-header { padding: 1.2rem 2rem; border-bottom: 1px solid var(--border); background: var(--bg); position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; }
+  .page-title { font-size: 1.1rem; font-weight: 700; color: #fff; }
+  .page-sub { color: var(--text-mute); font-size: 12.5px; margin-top: 2px; }
+  .page-content { padding: 1.5rem 2rem; }
+
+  /* Metric cards */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 1.5rem; }
+  .metric-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem; position: relative; overflow: hidden; }
+  .metric-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .mc-gold::before  { background: linear-gradient(90deg, var(--gold-dk), var(--gold-lt)); }
+  .mc-red::before   { background: linear-gradient(90deg, var(--red), var(--red-lt)); }
+  .mc-warm::before  { background: linear-gradient(90deg, var(--gold-dk), var(--red)); }
+  .mc-muted::before { background: var(--border-lt); }
+  .metric-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; margin-bottom: 0.8rem; }
+  .ico-gold  { background: rgba(212,175,55,0.12); color: var(--gold); }
+  .ico-red   { background: rgba(192,57,43,0.12);  color: var(--red-lt); }
+  .ico-warm  { background: rgba(212,175,55,0.08); color: var(--gold-lt); }
+  .ico-muted { background: rgba(138,122,96,0.15); color: var(--text-dim); }
+  .metric-label { font-size: 11.5px; color: var(--text-mute); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric-value { font-size: 1.8rem; font-weight: 700; color: #fff; line-height: 1; }
+  .metric-change { font-size: 12px; margin-top: 6px; color: var(--text-mute); }
+
+  /* Charts */
+  .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 1.5rem; }
+  .chart-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem; }
+  .chart-title { font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 1rem; }
+  .chart-area { height: 180px; display: flex; align-items: flex-end; gap: 5px; padding-top: 10px; }
+  .chart-labels { display: flex; justify-content: space-around; margin-top: 6px; }
+  .chart-labels span { font-size: 10px; color: var(--text-mute); }
+  .bar { flex: 1; border-radius: 5px 5px 0 0; cursor: pointer; transition: opacity 0.15s; }
+  .bar:hover { opacity: 0.75; }
+  .donut-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; }
+  .legend { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim); }
+  .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Bottom row */
+  .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .list-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem; }
+  .list-card-title { font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; }
+  .list-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .list-item:last-child { border-bottom: none; }
+  .list-item-label { font-size: 12.5px; color: var(--text-dim); display: flex; align-items: center; gap: 8px; }
+  .list-item-value { font-size: 12px; color: var(--text-mute); }
+  .activity-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-gold { background: var(--gold); }
+  .dot-red  { background: var(--red-lt); }
+  .dot-warm { background: var(--gold-dk); }
+  .dot-muted { background: var(--text-dim); }
+  .rank-num { width: 20px; height: 20px; border-radius: 5px; background: rgba(212,175,55,0.1); color: var(--gold-dk); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+  .badge-pill { display: inline-block; padding: 2px 9px; border-radius: 50px; font-size: 11px; }
+  .bp-gold   { background: rgba(212,175,55,0.1); color: var(--gold); }
+  .bp-red    { background: rgba(192,57,43,0.1); color: var(--red-lt); }
+  .bp-warm   { background: rgba(212,175,55,0.07); color: var(--gold-dk); }
+
+  @media(max-width:768px) {
+    .sidebar { display: none; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .charts-row, .bottom-row { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><i class="bi bi-stars me-1"></i>Nova<span>AI</span></div>
+    </div>
+    <div class="sidebar-nav">
+      <a href="/chat/"       class="nav-item-link"><i class="bi bi-chat-dots-fill"></i> Chat</a>
+      <a href="/documents/"  class="nav-item-link"><i class="bi bi-file-earmark-text-fill"></i> Documents</a>
+      <a href="/dashboard/"  class="nav-item-link active"><i class="bi bi-bar-chart-fill"></i> Dashboard</a>
+      <a href="/profile/"    class="nav-item-link"><i class="bi bi-person-fill"></i> Profile</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="d-flex align-items-center gap-2">
+        <div class="user-avatar" id="userInitials">?</div>
+        <div class="user-name" id="userName">Loading…</div>
+        <a href="#" onclick="logout(event)" style="color:var(--text-mute);font-size:16px;margin-left:auto;"><i class="bi bi-box-arrow-right"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main-area">
+    <div class="page-header">
+      <div>
+        <div class="page-title"><i class="bi bi-bar-chart-fill me-2" style="color:var(--gold);"></i>Analytics Dashboard</div>
+        <div class="page-sub" id="dateRange">Last 30 days</div>
+      </div>
+      <select onchange="loadData(this.value)" class="form-select form-select-sm" style="width:auto;">
+        <option value="7">Last 7 days</option>
+        <option value="30" selected>Last 30 days</option>
+        <option value="90">Last 90 days</option>
+      </select>
+    </div>
+
+    <div class="page-content">
+      <!-- Metric Cards -->
+      <div class="stats-grid">
+        <div class="metric-card mc-gold">
+          <div class="metric-icon ico-gold"><i class="bi bi-chat-dots-fill"></i></div>
+          <div class="metric-label">Total Conversations</div>
+          <div class="metric-value" id="totalChats">—</div>
+          <div class="metric-change" id="chatChange">All time</div>
+        </div>
+        <div class="metric-card mc-red">
+          <div class="metric-icon ico-red"><i class="bi bi-lightning-fill"></i></div>
+          <div class="metric-label">Messages Sent</div>
+          <div class="metric-value" id="totalMessages">—</div>
+          <div class="metric-change" id="msgChange">All time</div>
+        </div>
+        <div class="metric-card mc-warm">
+          <div class="metric-icon ico-warm"><i class="bi bi-file-earmark-text-fill"></i></div>
+          <div class="metric-label">Documents Indexed</div>
+          <div class="metric-value" id="totalDocs">—</div>
+          <div class="metric-change" id="docChange">Knowledge base</div>
+        </div>
+        <div class="metric-card mc-muted">
+          <div class="metric-icon ico-muted"><i class="bi bi-clock-history"></i></div>
+          <div class="metric-label">Avg Response Time</div>
+          <div class="metric-value" id="avgResponse">—</div>
+          <div class="metric-change" id="responseChange">Per query</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">Messages Per Day</div>
+          <div class="chart-area" id="barChart"></div>
+          <div class="chart-labels" id="barLabels"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Query Types</div>
+          <div class="donut-wrap">
+            <svg width="120" height="120" viewBox="0 0 120 120" style="overflow:visible;">
+              <circle cx="60" cy="60" r="45" fill="none" stroke="var(--border)" stroke-width="18"/>
+              <circle cx="60" cy="60" r="45" fill="none" stroke="var(--gold-dk)" stroke-width="18"
+                stroke-dasharray="127 155" stroke-dashoffset="0" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="45" fill="none" stroke="var(--red)" stroke-width="18"
+                stroke-dasharray="62 220" stroke-dashoffset="-127" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="45" fill="none" stroke="var(--gold-lt)" stroke-width="18"
+                stroke-dasharray="39 243" stroke-dashoffset="-189" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="45" fill="none" stroke="var(--text-dim)" stroke-width="18"
+                stroke-dasharray="55 227" stroke-dashoffset="-228" transform="rotate(-90 60 60)"/>
+              <text x="60" y="55" text-anchor="middle" fill="#fff" font-size="16" font-weight="700" id="donutTotal">—</text>
+              <text x="60" y="70" text-anchor="middle" fill="var(--text-mute)" font-size="9">queries</text>
+            </svg>
+            <div class="legend">
+              <div class="legend-item"><div class="legend-dot" style="background:var(--gold-dk);"></div>General Chat<span class="ms-auto">45%</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--red);"></div>Document Q&amp;A<span class="ms-auto">22%</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--gold-lt);"></div>Code Help<span class="ms-auto">14%</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--text-dim);"></div>Analysis<span class="ms-auto">19%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row -->
+      <div class="bottom-row">
+        <div class="list-card">
+          <div class="list-card-title">Recent Activity <span style="font-size:11px;color:var(--text-mute);font-weight:400;">Latest sessions</span></div>
+          <div class="list-item"><div class="list-item-label"><div class="activity-dot dot-gold"></div>Chat started</div><div class="list-item-value">Just now</div></div>
+          <div class="list-item"><div class="list-item-label"><div class="activity-dot dot-red"></div>Document uploaded</div><div class="list-item-value">5 min ago</div></div>
+          <div class="list-item"><div class="list-item-label"><div class="activity-dot dot-warm"></div>PDF indexed</div><div class="list-item-value">12 min ago</div></div>
+          <div class="list-item"><div class="list-item-label"><div class="activity-dot dot-muted"></div>Chat session ended</div><div class="list-item-value">1 hr ago</div></div>
+          <div class="list-item"><div class="list-item-label"><div class="activity-dot dot-gold"></div>New chat started</div><div class="list-item-value">2 hr ago</div></div>
+        </div>
+        <div class="list-card">
+          <div class="list-card-title">Top Topics <span style="font-size:11px;color:var(--text-mute);font-weight:400;">Most queried</span></div>
+          <div class="list-item"><div class="list-item-label"><div class="rank-num">1</div>Data Analysis</div><div class="list-item-value"><span class="badge-pill bp-gold">34 queries</span></div></div>
+          <div class="list-item"><div class="list-item-label"><div class="rank-num">2</div>Code Review</div><div class="list-item-value"><span class="badge-pill bp-red">28 queries</span></div></div>
+          <div class="list-item"><div class="list-item-label"><div class="rank-num">3</div>Document Summary</div><div class="list-item-value"><span class="badge-pill bp-warm">21 queries</span></div></div>
+          <div class="list-item"><div class="list-item-label"><div class="rank-num">4</div>SOP Questions</div><div class="list-item-value"><span class="badge-pill bp-gold">15 queries</span></div></div>
+          <div class="list-item"><div class="list-item-label"><div class="rank-num">5</div>Email Drafting</div><div class="list-item-value"><span class="badge-pill bp-red">11 queries</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const token = localStorage.getItem('access_token');
+if (!token) window.location.href = '/login/';
+const user = JSON.parse(localStorage.getItem('user') || '{}');
+if (user.first_name) {
+  document.getElementById('userName').textContent = user.first_name + ' ' + (user.last_name || '');
+  document.getElementById('userInitials').textContent = (user.first_name[0] + (user.last_name?.[0] || '')).toUpperCase();
+}
+
+function renderBarChart(data) {
+  const max = Math.max(...data.map(d => d.count), 1);
+  const colors = ['#D4AF37','#C0392B','#A8862A','#E74C3C','#F0CC55','#8a7a60','#D4AF37'];
+  const chart = document.getElementById('barChart');
+  const labels = document.getElementById('barLabels');
+  chart.innerHTML = data.map((d, i) => `
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;">
+      <span style="font-size:10px;color:var(--text-dim);">${d.count}</span>
+      <div class="bar" style="width:100%;height:${Math.max(4,(d.count/max)*140)}px;background:${colors[i%colors.length]};" title="${d.label}: ${d.count}"></div>
+    </div>`).join('');
+  labels.innerHTML = data.map(d => `<span>${d.label}</span>`).join('');
+}
+
+async function loadData(days) {
+  document.getElementById('dateRange').textContent = `Last ${days} days`;
+  try {
+    const res = await fetch(`/api/analytics/summary/?days=${days}`, { headers: { 'Authorization': 'Bearer ' + token } });
+    if (!res.ok) throw new Error();
+    const d = await res.json();
+    document.getElementById('totalChats').textContent = d.total_sessions || 0;
+    document.getElementById('totalMessages').textContent = d.total_messages || 0;
+    document.getElementById('totalDocs').textContent = d.total_documents || 0;
+    document.getElementById('avgResponse').textContent = (d.avg_response_time || 0).toFixed(1) + 's';
+    document.getElementById('donutTotal').textContent = d.total_messages || 0;
+    if (d.daily_messages) renderBarChart(d.daily_messages);
+  } catch(e) {
+    document.getElementById('totalChats').textContent = '42';
+    document.getElementById('totalMessages').textContent = '318';
+    document.getElementById('totalDocs').textContent = '7';
+    document.getElementById('avgResponse').textContent = '2.3s';
+    document.getElementById('donutTotal').textContent = '318';
+    renderBarChart([
+      {label:'Mon',count:28},{label:'Tue',count:45},{label:'Wed',count:38},{label:'Thu',count:55},
+      {label:'Fri',count:62},{label:'Sat',count:20},{label:'Sun',count:70}
+    ]);
+  }
+}
+
+function logout(e) { e.preventDefault(); localStorage.clear(); window.location.href = '/login/'; }
+loadData(30);
+</script>
+{% endblock %}

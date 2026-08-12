@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}Register — NovaAI{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { background: var(--bg); }
+  .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem;
+    background: radial-gradient(ellipse at 70% 30%, rgba(212,175,55,0.06) 0%, transparent 55%),
+                radial-gradient(ellipse at 20% 80%, rgba(192,57,43,0.07) 0%, transparent 50%); }
+  .auth-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 2.4rem; width: 100%; max-width: 480px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  }
+  .auth-logo { font-size: 1.5rem; font-weight: 800; color: #fff; letter-spacing:-0.02em; }
+  .auth-logo span { color: var(--gold); }
+  .btn-register {
+    background: linear-gradient(135deg, var(--red), var(--gold-dk));
+    color: #fff; border: none; border-radius: 11px; padding: 13px;
+    font-size: 15px; font-weight: 600; width: 100%; transition: all 0.15s;
+    box-shadow: 0 3px 16px rgba(192,57,43,0.35);
+  }
+  .btn-register:hover { transform: translateY(-1px); box-shadow: 0 5px 22px rgba(212,175,55,0.35); color:#fff; }
+  .auth-link { color: var(--text-dim); font-size: 13.5px; text-align: center; }
+  .auth-link a { color: var(--gold); text-decoration: none; font-weight: 500; }
+  .auth-link a:hover { color: var(--gold-lt); }
+  .alert-err { background: rgba(192,57,43,0.1); border: 1px solid rgba(192,57,43,0.3); color: #f87171; border-radius: 10px; font-size: 13px; padding: 10px 14px; }
+  .alert-ok  { background: rgba(212,175,55,0.08); border: 1px solid rgba(212,175,55,0.25); color: var(--gold-lt); border-radius: 10px; font-size: 13px; padding: 10px 14px; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="text-center mb-4">
+      <a href="/" style="text-decoration:none;">
+        <div class="auth-logo"><i class="bi bi-stars me-1"></i>Nova<span>AI</span></div>
+      </a>
+      <div style="color:var(--text-dim);font-size:13.5px;margin-top:4px;">Create your account — it's free</div>
+    </div>
+
+    <div id="errBox" class="alert-err mb-3" style="display:none;"></div>
+    <div id="okBox"  class="alert-ok  mb-3" style="display:none;"></div>
+
+    <form id="regForm">
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-6">
+          <label class="form-label">First Name</label>
+          <input type="text" name="first_name" class="form-control" placeholder="John" required />
+        </div>
+        <div class="col-6">
+          <label class="form-label">Last Name</label>
+          <input type="text" name="last_name" class="form-control" placeholder="Doe" required />
+        </div>
+        <div class="col-12">
+          <label class="form-label">Email Address</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
+            <input type="email" name="email" class="form-control" placeholder="you@company.com" required />
+          </div>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Organization <span style="color:var(--text-mute);font-weight:400;">(optional)</span></label>
+          <input type="text" name="organization" class="form-control" placeholder="Your company name" />
+        </div>
+        <div class="col-12">
+          <label class="form-label">Password</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+            <input type="password" name="password" id="pw" class="form-control" placeholder="Min 8 characters" required />
+          </div>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Confirm Password</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+            <input type="password" name="password_confirm" id="pw2" class="form-control" placeholder="Repeat password" required />
+          </div>
+        </div>
+        <div class="col-12 mt-1">
+          <button type="submit" class="btn-register" id="regBtn">
+            <i class="bi bi-person-plus-fill me-2"></i>Create Account
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <hr class="my-4" />
+    <div class="auth-link">Already have an account? <a href="/login/">Sign in</a></div>
+  </div>
+</div>
+
+<script>
+document.getElementById('regForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const btn = document.getElementById('regBtn');
+  const pw = document.getElementById('pw').value;
+  const pw2 = document.getElementById('pw2').value;
+  if (pw !== pw2) { showErr('Passwords do not match.'); return; }
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Creating account...';
+  try {
+    const res = await fetch('/api/register/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify({
+        first_name: this.first_name.value, last_name: this.last_name.value,
+        email: this.email.value, organization: this.organization.value,
+        password: pw, password_confirm: pw2,
+      }),
+    });
+    const json = await res.json();
+    if (res.ok) {
+      localStorage.setItem('access_token', json.tokens.access);
+      localStorage.setItem('refresh_token', json.tokens.refresh);
+      localStorage.setItem('user', JSON.stringify(json.user || {}));
+      window.location.href = '/chat/';
+    } else {
+      showErr(json.message || JSON.stringify(json.details || json));
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-person-plus-fill me-2"></i>Create Account';
+    }
+  } catch(err) {
+    showErr('Connection error. Is the server running?');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-person-plus-fill me-2"></i>Create Account';
+  }
+});
+function showErr(msg) { const e=document.getElementById('errBox'); e.textContent=msg; e.style.display='block'; document.getElementById('okBox').style.display='none'; }
+</script>
+{% endblock %}

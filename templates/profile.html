@@ -1,0 +1,366 @@
+{% extends 'base.html' %}
+{% block title %}Profile — NovaAI{% endblock %}
+
+{% block extra_css %}
+<style>
+  .app-layout { display: flex; height: 100vh; overflow: hidden; }
+
+  /* Sidebar */
+  .sidebar { width: 260px; background: #0a0804; border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+  .sidebar-header { padding: 1rem 1.2rem; border-bottom: 1px solid var(--border); }
+  .sidebar-logo { font-size: 1.15rem; font-weight: 800; color: #fff; letter-spacing: -0.01em; }
+  .sidebar-logo span { color: var(--gold); }
+  .sidebar-nav { padding: 0.5rem; flex: 1; }
+  .nav-item-link { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 9px; color: var(--text-mute); font-size: 13px; text-decoration: none; margin-bottom: 2px; transition: all 0.15s; }
+  .nav-item-link:hover { background: rgba(212,175,55,0.06); color: var(--text-dim); }
+  .nav-item-link.active { background: rgba(212,175,55,0.1); color: var(--gold); border: 1px solid rgba(212,175,55,0.15); }
+  .nav-item-link i { width: 16px; text-align: center; }
+  .sidebar-footer { padding: 1rem; border-top: 1px solid var(--border); }
+  .user-avatar-sm { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--red), var(--gold-dk)); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .user-name { font-size: 13px; color: var(--text-dim); font-weight: 500; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Main */
+  .main-area { flex: 1; overflow-y: auto; background: var(--bg); }
+  .page-header { padding: 1.2rem 2rem; border-bottom: 1px solid var(--border); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+  .page-title { font-size: 1.1rem; font-weight: 700; color: #fff; }
+  .page-content { padding: 1.5rem 2rem; max-width: 860px; }
+
+  /* Profile hero */
+  .profile-hero { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .avatar-lg { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--red), var(--gold-dk)); display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: #fff; flex-shrink: 0; position: relative; cursor: pointer; border: 2px solid var(--gold-dk); }
+  .avatar-edit { position: absolute; bottom: 0; right: 0; width: 24px; height: 24px; background: var(--gold-dk); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; }
+  .profile-info h2 { font-size: 1.3rem; font-weight: 700; color: #fff; margin: 0; }
+  .profile-info .email { color: var(--text-mute); font-size: 13px; margin-top: 3px; }
+  .profile-badges { display: flex; gap: 8px; margin-top: 0.6rem; flex-wrap: wrap; }
+  .badge-role { padding: 3px 12px; border-radius: 50px; font-size: 12px; font-weight: 600; }
+  .badge-admin    { background: rgba(212,175,55,0.12); color: var(--gold); border: 1px solid rgba(212,175,55,0.25); }
+  .badge-verified { background: rgba(52,211,153,0.1); color: #34d399; border: 1px solid rgba(52,211,153,0.25); }
+  .profile-stats { display: flex; gap: 2rem; margin-left: auto; }
+  .stat-col { text-align: center; }
+  .stat-num { font-size: 1.4rem; font-weight: 700; color: #fff; }
+  .stat-lbl { font-size: 11px; color: var(--text-mute); margin-top: 2px; }
+
+  /* Section cards */
+  .section-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 1rem; overflow: hidden; }
+  .section-header { padding: 1rem 1.4rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .section-title { font-size: 14px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .section-title i { color: var(--gold); }
+  .section-body { padding: 1.4rem; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; }
+  .form-group.full { grid-column: 1 / -1; }
+  .field-label { font-size: 11.5px; color: var(--text-mute); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* Toggle switch */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-label { font-size: 13px; color: var(--text); }
+  .toggle-sub { font-size: 11.5px; color: var(--text-mute); margin-top: 2px; }
+  .toggle { width: 40px; height: 22px; background: var(--border-lt); border-radius: 50px; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+  .toggle.on { background: var(--gold-dk); }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: left 0.2s; }
+  .toggle.on::after { left: 21px; }
+
+  /* API Key */
+  .key-row { display: flex; align-items: center; gap: 10px; }
+  .key-display { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; font-size: 13px; color: var(--text-dim); font-family: monospace; letter-spacing: 1px; }
+  .btn-copy { background: transparent; border: 1px solid var(--border); color: var(--text-mute); border-radius: 9px; padding: 9px 14px; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+  .btn-copy:hover { border-color: var(--gold-dk); color: var(--gold); }
+
+  /* Danger zone */
+  .danger-btn { background: transparent; border: 1px solid rgba(192,57,43,0.35); color: var(--red-lt); border-radius: 9px; padding: 10px 22px; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+  .danger-btn:hover { background: rgba(192,57,43,0.08); }
+
+  /* Alerts */
+  .alert-ok  { background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.2); color: #34d399; border-radius: 9px; font-size: 13px; padding: 10px 14px; }
+  .alert-err { background: rgba(192,57,43,0.1); border: 1px solid rgba(192,57,43,0.25); color: var(--red-lt); border-radius: 9px; font-size: 13px; padding: 10px 14px; }
+
+  @media(max-width:768px) {
+    .sidebar { display: none; }
+    .profile-hero { flex-direction: column; text-align: center; }
+    .profile-stats { margin-left: 0; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><i class="bi bi-stars me-1"></i>Nova<span>AI</span></div>
+    </div>
+    <div class="sidebar-nav">
+      <a href="/chat/"       class="nav-item-link"><i class="bi bi-chat-dots-fill"></i> Chat</a>
+      <a href="/documents/"  class="nav-item-link"><i class="bi bi-file-earmark-text-fill"></i> Documents</a>
+      <a href="/dashboard/"  class="nav-item-link"><i class="bi bi-bar-chart-fill"></i> Dashboard</a>
+      <a href="/profile/"    class="nav-item-link active"><i class="bi bi-person-fill"></i> Profile</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="d-flex align-items-center gap-2">
+        <div class="user-avatar-sm" id="userInitials">?</div>
+        <div class="user-name" id="userNameSidebar">Loading…</div>
+        <a href="#" onclick="logout(event)" style="color:var(--text-mute);font-size:16px;margin-left:auto;"><i class="bi bi-box-arrow-right"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main-area">
+    <div class="page-header">
+      <div class="page-title"><i class="bi bi-person-fill me-2" style="color:var(--gold);"></i>My Profile</div>
+    </div>
+
+    <div class="page-content">
+      <!-- Hero -->
+      <div class="profile-hero">
+        <div class="avatar-lg" id="avatarLg">?
+          <div class="avatar-edit"><i class="bi bi-camera-fill"></i></div>
+        </div>
+        <div class="profile-info">
+          <h2 id="profileName">Loading…</h2>
+          <div class="email" id="profileEmail">—</div>
+          <div class="profile-badges">
+            <span class="badge-role badge-admin" id="profileRole">User</span>
+            <span class="badge-role badge-verified"><i class="bi bi-patch-check-fill me-1"></i>Verified</span>
+          </div>
+        </div>
+        <div class="profile-stats">
+          <div class="stat-col">
+            <div class="stat-num" id="statChats">—</div>
+            <div class="stat-lbl">Chats</div>
+          </div>
+          <div class="stat-col">
+            <div class="stat-num" id="statDocs">—</div>
+            <div class="stat-lbl">Docs</div>
+          </div>
+          <div class="stat-col">
+            <div class="stat-num" id="statDays">—</div>
+            <div class="stat-lbl">Days Active</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Personal Info -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-title"><i class="bi bi-person-vcard-fill"></i> Personal Information</div>
+          <button class="btn btn-nova btn-sm" onclick="saveProfile()">Save Changes</button>
+        </div>
+        <div class="section-body">
+          <div id="saveMsg" class="alert-ok mb-3" style="display:none;"><i class="bi bi-check-circle me-2"></i>Profile saved successfully.</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="field-label">First Name</label>
+              <input type="text" id="firstName" class="form-control" placeholder="John" />
+            </div>
+            <div class="form-group">
+              <label class="field-label">Last Name</label>
+              <input type="text" id="lastName" class="form-control" placeholder="Doe" />
+            </div>
+            <div class="form-group">
+              <label class="field-label">Email Address</label>
+              <input type="email" id="email" class="form-control" readonly style="color:var(--text-mute);" />
+            </div>
+            <div class="form-group">
+              <label class="field-label">Organization</label>
+              <input type="text" id="organization" class="form-control" placeholder="Your company" />
+            </div>
+            <div class="form-group">
+              <label class="field-label">Job Title</label>
+              <input type="text" id="jobTitle" class="form-control" placeholder="e.g. Data Scientist" />
+            </div>
+            <div class="form-group">
+              <label class="field-label">Phone</label>
+              <input type="text" id="phone" class="form-control" placeholder="+91 98765 43210" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Change Password -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-title"><i class="bi bi-shield-lock-fill"></i> Change Password</div>
+          <button class="btn btn-nova btn-sm" onclick="changePassword()">Update Password</button>
+        </div>
+        <div class="section-body">
+          <div id="pwMsg" style="display:none;font-size:13px;margin-bottom:12px;"></div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="field-label">Current Password</label>
+              <input type="password" id="currentPw" class="form-control" placeholder="Your current password" />
+            </div>
+            <div class="form-group" style="grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+              <div class="form-group">
+                <label class="field-label">New Password</label>
+                <input type="password" id="newPw" class="form-control" placeholder="Min 8 characters" />
+              </div>
+              <div class="form-group">
+                <label class="field-label">Confirm New Password</label>
+                <input type="password" id="confirmPw" class="form-control" placeholder="Repeat new password" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notifications -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-title"><i class="bi bi-bell-fill"></i> Notification Preferences</div>
+        </div>
+        <div class="section-body">
+          <div class="toggle-row">
+            <div><div class="toggle-label">Email Notifications</div><div class="toggle-sub">Receive activity summaries by email</div></div>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-label">Document Processing</div><div class="toggle-sub">Notify when document indexing completes</div></div>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-label">Chat Summaries</div><div class="toggle-sub">Daily digest of chat activity</div></div>
+            <div class="toggle" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-label">System Alerts</div><div class="toggle-sub">Critical system and security notifications</div></div>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- API Key -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-title"><i class="bi bi-key-fill"></i> API Access</div>
+          <button class="btn btn-outline-nova btn-sm" onclick="generateKey()"><i class="bi bi-arrow-repeat me-1"></i>Regenerate</button>
+        </div>
+        <div class="section-body">
+          <div style="font-size:13px;color:var(--text-mute);margin-bottom:12px;">Use this key to access NovaAI API programmatically.</div>
+          <div class="key-row">
+            <div class="key-display" id="apiKeyDisplay">nova_sk_••••••••••••••••••••••••••••••••</div>
+            <button class="btn-copy" onclick="copyKey()"><i class="bi bi-clipboard me-1"></i>Copy</button>
+            <button class="btn-copy" onclick="toggleKey()"><i class="bi bi-eye" id="eyeIcon"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Danger Zone -->
+      <div class="section-card" style="border-color:rgba(192,57,43,0.25);">
+        <div class="section-header" style="border-color:rgba(192,57,43,0.15);">
+          <div class="section-title" style="color:var(--red-lt);"><i class="bi bi-exclamation-triangle-fill" style="color:var(--red-lt);"></i> Danger Zone</div>
+        </div>
+        <div class="section-body">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <div style="font-size:13px;color:var(--text);font-weight:500;">Delete Account</div>
+              <div style="font-size:12px;color:var(--text-mute);margin-top:3px;">Permanently delete your account and all data. This cannot be undone.</div>
+            </div>
+            <button class="danger-btn" onclick="if(confirm('Are you sure? This is permanent.')) alert('Please contact admin to delete account.')">Delete Account</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const token = localStorage.getItem('access_token');
+if (!token) window.location.href = '/login/';
+const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+let apiKeyVisible = false;
+let fakeKey = 'nova_sk_' + Math.random().toString(36).substr(2, 32);
+
+function setUserUI() {
+  const initials = ((user.first_name?.[0]||'') + (user.last_name?.[0]||'')).toUpperCase() || '?';
+  document.getElementById('userInitials').textContent = initials;
+  document.getElementById('avatarLg').childNodes[0].textContent = initials;
+  document.getElementById('userNameSidebar').textContent = ((user.first_name||'') + ' ' + (user.last_name||'')).trim();
+  document.getElementById('profileName').textContent = ((user.first_name||'') + ' ' + (user.last_name||'')).trim();
+  document.getElementById('profileEmail').textContent = user.email || '—';
+  document.getElementById('profileRole').textContent = user.role || 'User';
+  document.getElementById('firstName').value = user.first_name || '';
+  document.getElementById('lastName').value = user.last_name || '';
+  document.getElementById('email').value = user.email || '';
+  document.getElementById('organization').value = user.organization || '';
+}
+
+async function loadProfile() {
+  try {
+    const res = await fetch('/api/users/me/', { headers: { 'Authorization': 'Bearer ' + token } });
+    if (!res.ok) return;
+    const d = await res.json();
+    Object.assign(user, d);
+    localStorage.setItem('user', JSON.stringify(user));
+    setUserUI();
+    document.getElementById('statChats').textContent = d.chat_count || '—';
+    document.getElementById('statDocs').textContent = d.doc_count || '—';
+    const created = d.date_joined ? Math.floor((Date.now() - new Date(d.date_joined)) / 86400000) : '—';
+    document.getElementById('statDays').textContent = created;
+  } catch(e) {}
+}
+
+async function saveProfile() {
+  const payload = {
+    first_name: document.getElementById('firstName').value,
+    last_name: document.getElementById('lastName').value,
+    organization: document.getElementById('organization').value,
+  };
+  const res = await fetch('/api/users/me/', { method: 'PATCH', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const msg = document.getElementById('saveMsg');
+  if (res.ok) {
+    const d = await res.json();
+    Object.assign(user, d);
+    localStorage.setItem('user', JSON.stringify(user));
+    setUserUI();
+    msg.style.display = 'block';
+    setTimeout(() => msg.style.display = 'none', 3000);
+  }
+}
+
+async function changePassword() {
+  const curr = document.getElementById('currentPw').value;
+  const nw = document.getElementById('newPw').value;
+  const conf = document.getElementById('confirmPw').value;
+  const msgEl = document.getElementById('pwMsg');
+  if (nw !== conf) {
+    msgEl.className = 'alert-err mb-3';
+    msgEl.textContent = 'Passwords do not match.';
+    msgEl.style.display = 'block';
+    return;
+  }
+  const res = await fetch('/api/users/change-password/', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ current_password: curr, new_password: nw }),
+  });
+  if (res.ok) {
+    msgEl.className = 'alert-ok mb-3';
+    msgEl.innerHTML = '<i class="bi bi-check-circle me-2"></i>Password changed successfully.';
+  } else {
+    msgEl.className = 'alert-err mb-3';
+    msgEl.textContent = 'Incorrect current password.';
+  }
+  msgEl.style.display = 'block';
+  setTimeout(() => msgEl.style.display = 'none', 3000);
+}
+
+function generateKey() {
+  fakeKey = 'nova_sk_' + Math.random().toString(36).substr(2, 32);
+  if (apiKeyVisible) document.getElementById('apiKeyDisplay').textContent = fakeKey;
+}
+function copyKey() { navigator.clipboard?.writeText(fakeKey); }
+function toggleKey() {
+  apiKeyVisible = !apiKeyVisible;
+  document.getElementById('apiKeyDisplay').textContent = apiKeyVisible ? fakeKey : 'nova_sk_' + '•'.repeat(32);
+  document.getElementById('eyeIcon').className = apiKeyVisible ? 'bi bi-eye-slash' : 'bi bi-eye';
+}
+function logout(e) { e.preventDefault(); localStorage.clear(); window.location.href = '/login/'; }
+
+setUserUI();
+loadProfile();
+</script>
+{% endblock %}
